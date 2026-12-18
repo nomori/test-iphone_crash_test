@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Canvas Memory Crash Test (iPhone 16e)</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="badge" id="statusBadge">準備中...</div>
+      <h1>Canvas Memory Limit Test</h1>
+      <p class="subtitle">
+        iPhone 16e (WebKit / Safari) で Canvas のメモリ上限によるクラッシュ・強制リロードを再現するテストページ
+      </p>
+    </header>
+
+    <section class="card crash-history" id="lastCrashBox" hidden>
+      <h2>前回のクラッシュ直前ログ</h2>
+      <p id="lastCrashText"></p>
+    </section>
+
+    <section class="card stats-grid">
+      <div class="stat">
+        <span class="stat-label">確保済み推定メモリ</span>
+        <strong class="stat-value" id="memTotal">0 MB</strong>
+        <span class="stat-sub" id="memBreakdown">Canvas: 0 MB / Buffer: 0 MB</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">生成済み Canvas / テクスチャ</span>
+        <strong class="stat-value" id="canvasCount">0</strong>
+        <span class="stat-sub" id="canvasDim">2048 × 2048 px</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">描画失敗 (プール上限)</span>
+        <strong class="stat-value" id="failCount">0</strong>
+        <span class="stat-sub">2D Canvas 上限の目安</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">経過時間</span>
+        <strong class="stat-value" id="elapsedTime">0.0 s</strong>
+        <span class="stat-sub" id="allocSpeed">0 MB/s</span>
+      </div>
+    </section>
+
+    <section class="card controls">
+      <div class="control-row">
+        <label for="modeSelect">メモリ消費モード</label>
+        <select id="modeSelect">
+          <option value="hybrid" selected>1. 2D Canvas + WebGL 複合（iPhone 16e 確実クラッシュ）</option>
+          <option value="2d-retained">2. 2D Canvas + ImageData 保持（CPU/GPU 両消費）</option>
+          <option value="2d-pure">3. 純粋 2D Canvas のみ（WebKit 384MB 上限検証）</option>
+          <option value="webgl-only">4. WebGL Canvas テクスチャ集中（GPU メモリ枯渇）</option>
+        </select>
+      </div>
+
+      <div class="control-row two-col">
+        <div>
+          <label for="sizeSelect">1枚あたり解像度</label>
+          <select id="sizeSelect">
+            <option value="2048" selected>2048 × 2048 (16 MB)</option>
+            <option value="4096">4096 × 4096 (64 MB)</option>
+            <option value="1024">1024 × 1024 (4 MB)</option>
+          </select>
+        </div>
+        <div>
+          <label for="intervalSelect">追加間隔</label>
+          <select id="intervalSelect">
+            <option value="50">超高速 (50ms)</option>
+            <option value="120" selected>標準 (120ms)</option>
+            <option value="300">低速・計測向け (300ms)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="startBtn" class="btn btn-danger" type="button">開始 / 再開</button>
+        <button id="stopBtn" class="btn btn-secondary" type="button">停止 (STOP)</button>
+        <button id="resetBtn" class="btn btn-ghost" type="button">解放・リセット</button>
+      </div>
+
+      <p class="hint" id="countdownHint">
+        ページ読み込み後、自動で開始します（URL に <code>?auto=0</code> を付けると手動開始になります）。
+      </p>
+    </section>
+
+    <section class="card device-info">
+      <h2>端末情報</h2>
+      <dl id="deviceDetails"></dl>
+    </section>
+
+    <section class="card log-card">
+      <div class="log-header">
+        <h2>実行ログ</h2>
+        <button id="clearHistoryBtn" class="btn-link" type="button">履歴クリア</button>
+      </div>
+      <pre id="logOutput" class="log-output"></pre>
+    </section>
+
+    <section class="card preview-card">
+      <h2>生成された Canvas 要素</h2>
+      <p class="hint">
+        ※ 圧縮回避のため非圧縮ランダムノイズを毎フレーム描画し、DOM / GPU 上に保持しています。
+      </p>
+      <div id="webglHolder" class="webgl-holder"></div>
+      <div id="canvasGrid" class="canvas-grid"></div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
